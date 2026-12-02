@@ -18,6 +18,7 @@
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolder1" runat="Server">
+    <form id="formMeetingReport" runat="server" autocomplete="off">
     <div class="page-container meeting-report-page">
         <div class="page-content-wrapper">
             <div class="page-content">
@@ -130,6 +131,7 @@
             </div>
         </div>
     </div>
+    </form>
 </asp:Content>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="Server">
