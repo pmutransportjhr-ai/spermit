@@ -93,7 +93,7 @@
                         </div>
                         <div class="row" style="margin-top:12px;">
                             <div class="col-md-12 text-muted">
-                                <small>Route filtering uses the numeric Route ID accepted by the report procedure. The objection filter checks whether an objection record exists.</small>
+                                <small>Route filtering uses the numeric Route ID accepted by the procedure and currently applies to New Permit and Renewal only. Objection filtering checks record existence for New Permit; choosing a specific objection-record filter excludes the other application types under the current procedure.</small>
                             </div>
                         </div>
                     </div>
