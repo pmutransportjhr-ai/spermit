@@ -75,26 +75,30 @@
                         </div>
                         <div class="row" style="margin-top:15px;">
                             <div class="col-md-3">
-                                <div class="meeting-filter-label">New Permit Objection Category</div>
+                                <div class="meeting-filter-label">New Permit Objection Record</div>
                                 <asp:DropDownList ID="ddlObjectionCategory" runat="server" CssClass="form-control">
-                                    <asp:ListItem Value="ALL">All Categories</asp:ListItem>
-                                    <asp:ListItem Value="WITHOUT_OBJECTION">Without Objection</asp:ListItem>
-                                    <asp:ListItem Value="NO_OBJECTION">Having No Objection</asp:ListItem>
-                                    <asp:ListItem Value="WITH_OBJECTION">Having Objection</asp:ListItem>
+                                    <asp:ListItem Value="ALL">Any</asp:ListItem>
+                                    <asp:ListItem Value="WITH_RECORD">With Objection Record</asp:ListItem>
+                                    <asp:ListItem Value="WITHOUT_RECORD">Without Objection Record</asp:ListItem>
                                 </asp:DropDownList>
                             </div>
                             <div class="col-md-3">
-                                <div class="meeting-filter-label">Route / Permit Route</div>
-                                <asp:TextBox ID="txtRoute" runat="server" CssClass="form-control" MaxLength="150" placeholder="Optional route filter" />
+                                <div class="meeting-filter-label">Route ID</div>
+                                <asp:TextBox ID="txtRoute" runat="server" CssClass="form-control" MaxLength="10" TextMode="Number" placeholder="Optional numeric route ID" />
                             </div>
                             <div class="col-md-6 meeting-report-actions">
                                 <asp:Button ID="btnGenerate" runat="server" Text="Generate Report" CssClass="btn btn-primary" OnClick="btnGenerate_Click" />
                                 <asp:Button ID="btnReset" runat="server" Text="Reset" CssClass="btn btn-default" OnClick="btnReset_Click" CausesValidation="false" />
                             </div>
                         </div>
+                        <div class="row" style="margin-top:12px;">
+                            <div class="col-md-12 text-muted">
+                                <small>Route filtering uses the numeric Route ID accepted by the report procedure. The objection filter checks whether an objection record exists.</small>
+                            </div>
+                        </div>
                     </div>
 
-                    <asp:Panel ID="pnlReportMessage" runat="server" CssClass="meeting-report-card">
+                    <asp:Panel ID="pnlReportMessage" runat="server" Visible="false" CssClass="meeting-report-card">
                         <div class="meeting-report-note">
                             <asp:Literal ID="litReportMessage" runat="server" />
                         </div>
@@ -113,11 +117,11 @@
                                         <th>Registration No.</th>
                                         <th>Vehicle Model</th>
                                         <th>Route</th>
-                                        <th>Vacancy</th>
+                                        <th>Permit No.</th>
                                         <th>Tax Valid Upto</th>
                                         <th>Fitness Valid Upto</th>
                                         <th>Insurance Valid Upto</th>
-                                        <th>SLD Valid Upto</th>
+                                        <th>FC Valid Upto</th>
                                         <th>Application Fee</th>
                                         <th>Objection / Remarks</th>
                                         <th>STA Decision</th>
