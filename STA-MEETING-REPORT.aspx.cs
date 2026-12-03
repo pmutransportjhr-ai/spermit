@@ -145,9 +145,10 @@ public partial class STA_MEETING_REPORT : Page
     private void BindReport(DataTable report)
     {
         StringBuilder html = new StringBuilder();
-        AppendReportSection(html, report, "NEW", "New Permit", true);
-        AppendReportSection(html, report, "RENEWAL", "Renewal of Permit", false);
-        AppendReportSection(html, report, "TRANSFER", "Transfer of Permit", false);
+        AppendReportSection(html, report, "NEW", "New Permit Application (Online) (Having Objection)", true, "OBJECTION_RECORD_FOUND");
+        AppendReportSection(html, report, "NEW", "New Permit Application (Online) (Having No Objection)", true, "NO_OBJECTION_RECORD_FOUND");
+        AppendReportSection(html, report, "RENEWAL", "Renewal Permit Application (Online)", false, null);
+        AppendReportSection(html, report, "TRANSFER", "Permit Name Transfer (Online)", false, null);
         litMeetingReportTables.Text = html.ToString();
         pnlReportResults.Visible = report.Rows.Count > 0;
         pnlReportMessage.Visible = true;
@@ -156,9 +157,12 @@ public partial class STA_MEETING_REPORT : Page
             : Server.HtmlEncode("Report generated successfully. " + report.Rows.Count.ToString(CultureInfo.InvariantCulture) + " record(s) found.");
     }
 
-    private void AppendReportSection(StringBuilder html, DataTable report, string appType, string title, bool isNewPermit)
+    private void AppendReportSection(StringBuilder html, DataTable report, string appType, string title, bool isNewPermit, string reportCategory)
     {
-        DataRow[] rows = report.Select("APPLICATION_TYPE = '" + appType + "'");
+        string filter = "APPLICATION_TYPE = '" + appType + "'";
+        if (!String.IsNullOrWhiteSpace(reportCategory))
+            filter += " AND REPORT_CATEGORY = '" + reportCategory + "'";
+        DataRow[] rows = report.Select(filter);
         if (rows.Length == 0) return;
         string tableId = "tbl" + appType + "MeetingReport";
         html.Append("<h3 class='meeting-report-section-title'>").Append(HttpUtility.HtmlEncode(title)).Append("</h3>");
@@ -186,7 +190,9 @@ public partial class STA_MEETING_REPORT : Page
             new System.Collections.Generic.Dictionary<int, int>();
         if (isNewPermit)
         {
-            foreach (DataRow row in rows)
+            // Count all filtered New Permit applications for each route, across both
+            // objection categories, so each category heading shows the same route total.
+            foreach (DataRow row in report.Select("APPLICATION_TYPE = 'NEW'"))
             {
                 int routeId;
                 if (!Int32.TryParse(Value(row, "ROUTE_ID"), out routeId)) continue;
