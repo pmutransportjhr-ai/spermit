@@ -182,15 +182,16 @@ public partial class STA_MEETING_REPORT : Page
             AppendHeader(html, "Renewal Fee"); AppendHeader(html, "Remarks"); AppendHeader(html, "STA Decision");
         }
         html.Append("</tr></thead><tbody>");
-        System.Collections.Generic.Dictionary<string, int> routeCounts =
-            new System.Collections.Generic.Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        System.Collections.Generic.Dictionary<int, int> routeCounts =
+            new System.Collections.Generic.Dictionary<int, int>();
         if (isNewPermit)
         {
             foreach (DataRow row in rows)
             {
-                string route = Value(row, "ROUTE");
-                if (!routeCounts.ContainsKey(route)) routeCounts[route] = 0;
-                routeCounts[route]++;
+                int routeId;
+                if (!Int32.TryParse(Value(row, "ROUTE_ID"), out routeId)) continue;
+                if (!routeCounts.ContainsKey(routeId)) routeCounts[routeId] = 0;
+                routeCounts[routeId]++;
             }
         }
         int serial = 1;
@@ -203,10 +204,11 @@ public partial class STA_MEETING_REPORT : Page
             string documents = BuildDocumentValidity(row);
             if (isNewPermit)
             {
-                string route = Value(row, "ROUTE");
-                AddCell(html, route);
+                int routeId;
+                Int32.TryParse(Value(row, "ROUTE_ID"), out routeId);
+                AddCell(html, Value(row, "ROUTE"));
                 AddCell(html, Value(row, "VACANCY"));
-                AddCell(html, routeCounts.ContainsKey(route) ? routeCounts[route].ToString(CultureInfo.InvariantCulture) : "0");
+                AddCell(html, routeCounts.ContainsKey(routeId) ? routeCounts[routeId].ToString(CultureInfo.InvariantCulture) : "0");
                 AddCell(html, appAndDate); AddCell(html, Value(row, "APPLICANT_NAME"));
                 AddCell(html, vehicle); AddCell(html, documents); AddCell(html, Value(row, "APPLICATION_FEE"));
             }
