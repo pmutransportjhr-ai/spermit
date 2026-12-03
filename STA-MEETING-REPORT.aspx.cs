@@ -276,7 +276,7 @@ public partial class STA_MEETING_REPORT : Page
         ddlApplicationStatus.SelectedValue = "ALL";
         ddlObjectionCategory.SelectedValue = "ALL";
         txtRoute.Text = String.Empty;
-        tbodyMeetingReport.InnerHtml = String.Empty;
+        litMeetingReportTables.Text = String.Empty;
         pnlReportResults.Visible = false;
         ShowMessage("Filters have been reset. Select a date range and choose Generate Report.");
     }
