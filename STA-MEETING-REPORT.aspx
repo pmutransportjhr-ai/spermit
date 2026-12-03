@@ -9,6 +9,11 @@
         .meeting-report-subtitle { color: #718096; margin-top: 5px; }
         .meeting-filter-label { font-weight: 600; color: #405268; margin-bottom: 6px; }
         .meeting-report-table { min-width: 1100px; }
+        .meeting-report-sheet-header { text-align: center; padding: 22px 18px 18px; margin-bottom: 20px; border: 1px solid #d8e4ee; border-top: 5px solid #245b85; border-radius: 6px; background: linear-gradient(to bottom, #f7fbfe, #fff); color: #243f56; }
+        .meeting-report-org-title { font-size: 21px; font-weight: 800; letter-spacing: .5px; margin: 0 0 5px; color: #174f78; text-transform: uppercase; }
+        .meeting-report-main-title { font-size: 18px; font-weight: 700; margin: 0 0 12px; color: #405b72; }
+        .meeting-report-date-range { display: inline-block; padding: 7px 18px; border-radius: 20px; background: #e8f1f8; color: #294b68; font-size: 14px; font-weight: 700; }
+        .meeting-report-section-dates { margin: -5px 0 12px; color: #4b5f70; font-size: 13px; font-weight: 600; }
         .meeting-report-section-title { color: #174f78; font-size: 23px; line-height: 1.35; font-weight: 800; margin: 24px 0 12px; padding: 11px 15px; background: #eef5fa; border-left: 5px solid #2d719f; border-radius: 4px; letter-spacing: .15px; }
         .meeting-report-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin: 10px 0 18px; }
         .meeting-report-pagination button { padding: 5px 11px; border: 1px solid #d5dee7; background: #fff; border-radius: 4px; }
@@ -17,7 +22,7 @@
         .meeting-report-table td { white-space: nowrap; vertical-align: middle !important; font-size: 13px; }
         .meeting-report-note { background: #f3f8fc; border-left: 4px solid #4b8db8; padding: 12px 15px; color: #52677a; }
         .meeting-report-actions { display: flex; gap: 8px; align-items: end; }
-        @media print { .no-print { display: none !important; } .meeting-report-card { box-shadow: none; } .meeting-report-section-title { color: #000 !important; background: #f1f1f1 !important; border-left: 4px solid #000; font-size: 20px; font-weight: 800; page-break-after: avoid; } .meeting-report-table th { font-weight: 800 !important; } }
+        @media print { .no-print { display: none !important; } .meeting-report-card { box-shadow: none; } .meeting-report-sheet-header { background: #fff !important; border: 1px solid #777; border-top: 4px solid #000; } .meeting-report-org-title, .meeting-report-main-title, .meeting-report-date-range { color: #000 !important; background: #fff !important; } .meeting-report-section-title { color: #000 !important; background: #f1f1f1 !important; border-left: 4px solid #000; font-size: 20px; font-weight: 800; page-break-after: avoid; } .meeting-report-table th { font-weight: 800 !important; } }
     </style>
 </asp:Content>
 
@@ -146,8 +151,17 @@
             var tables = Array.prototype.slice.call(document.querySelectorAll('.meeting-report-table'));
             if (!tables.length) { alert('Generate the report before exporting.'); return; }
             var lines = [];
+            var sheetHeader = document.querySelector('.meeting-report-sheet-header');
+            if (sheetHeader) {
+                sheetHeader.querySelectorAll('.meeting-report-org-title, .meeting-report-main-title, .meeting-report-date-range').forEach(function (item) {
+                    lines.push('"' + (item.innerText || '').replace(/"/g, '""').trim() + '"');
+                });
+                lines.push('');
+            }
             tables.forEach(function (table) {
                 lines.push('"' + (table.getAttribute('data-report-title') || 'STA Meeting Report').replace(/"/g, '""') + '"');
+                lines.push('"From Date" ,"' + (table.getAttribute('data-from-date') || '') + '"');
+                lines.push('"To Date" ,"' + (table.getAttribute('data-to-date') || '') + '"');
                 Array.prototype.forEach.call(table.querySelectorAll('thead tr, tbody tr'), function (row) {
                     var cells = Array.prototype.map.call(row.querySelectorAll('th,td'), function (cell) {
                         return '"' + (cell.innerText || '').replace(/"/g, '""').trim() + '"';
