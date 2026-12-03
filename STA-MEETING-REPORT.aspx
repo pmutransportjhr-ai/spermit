@@ -9,15 +9,15 @@
         .meeting-report-subtitle { color: #718096; margin-top: 5px; }
         .meeting-filter-label { font-weight: 600; color: #405268; margin-bottom: 6px; }
         .meeting-report-table { min-width: 1100px; }
-        .meeting-report-section-title { color: #245b85; font-size: 17px; font-weight: 700; margin: 18px 0 10px; }
+        .meeting-report-section-title { color: #174f78; font-size: 23px; line-height: 1.35; font-weight: 800; margin: 24px 0 12px; padding: 11px 15px; background: #eef5fa; border-left: 5px solid #2d719f; border-radius: 4px; letter-spacing: .15px; }
         .meeting-report-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin: 10px 0 18px; }
         .meeting-report-pagination button { padding: 5px 11px; border: 1px solid #d5dee7; background: #fff; border-radius: 4px; }
         .meeting-report-pagination button:disabled { opacity: .45; cursor: not-allowed; }
-        .meeting-report-table th { background: #edf4f9; color: #294b68; white-space: nowrap; }
-        .meeting-report-table td { white-space: nowrap; vertical-align: middle !important; }
+        .meeting-report-table th { background: #e5eff7; color: #203f59; font-weight: 800; font-size: 14px; white-space: nowrap; vertical-align: middle !important; }
+        .meeting-report-table td { white-space: nowrap; vertical-align: middle !important; font-size: 13px; }
         .meeting-report-note { background: #f3f8fc; border-left: 4px solid #4b8db8; padding: 12px 15px; color: #52677a; }
         .meeting-report-actions { display: flex; gap: 8px; align-items: end; }
-        @media print { .no-print { display: none !important; } .meeting-report-card { box-shadow: none; } }
+        @media print { .no-print { display: none !important; } .meeting-report-card { box-shadow: none; } .meeting-report-section-title { color: #000 !important; background: #f1f1f1 !important; border-left: 4px solid #000; font-size: 20px; font-weight: 800; page-break-after: avoid; } .meeting-report-table th { font-weight: 800 !important; } }
     </style>
 </asp:Content>
 
