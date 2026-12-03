@@ -8,7 +8,11 @@
         .meeting-report-title { color: #245b85; font-size: 20px; font-weight: 700; margin: 0; }
         .meeting-report-subtitle { color: #718096; margin-top: 5px; }
         .meeting-filter-label { font-weight: 600; color: #405268; margin-bottom: 6px; }
-        .meeting-report-table { min-width: 1500px; }
+        .meeting-report-table { min-width: 1100px; }
+        .meeting-report-section-title { color: #245b85; font-size: 17px; font-weight: 700; margin: 18px 0 10px; }
+        .meeting-report-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin: 10px 0 18px; }
+        .meeting-report-pagination button { padding: 5px 11px; border: 1px solid #d5dee7; background: #fff; border-radius: 4px; }
+        .meeting-report-pagination button:disabled { opacity: .45; cursor: not-allowed; }
         .meeting-report-table th { background: #edf4f9; color: #294b68; white-space: nowrap; }
         .meeting-report-table td { white-space: nowrap; vertical-align: middle !important; }
         .meeting-report-note { background: #f3f8fc; border-left: 4px solid #4b8db8; padding: 12px 15px; color: #52677a; }
@@ -57,8 +61,6 @@
                                     <asp:ListItem Value="ALL">All Application Types</asp:ListItem>
                                     <asp:ListItem Value="NEW_PERMIT">New Permit</asp:ListItem>
                                     <asp:ListItem Value="RENEWAL">Renewal of Permit</asp:ListItem>
-                                    <asp:ListItem Value="SURRENDER">Surrender of Permit</asp:ListItem>
-                                    <asp:ListItem Value="VEHICLE_REPLACEMENT">Vehicle Replacement</asp:ListItem>
                                     <asp:ListItem Value="PERMIT_TRANSFER">Transfer of Permit</asp:ListItem>
                                 </asp:DropDownList>
                             </div>
@@ -105,32 +107,8 @@
                     </asp:Panel>
 
                     <asp:Panel ID="pnlReportResults" runat="server" Visible="false" CssClass="meeting-report-card">
-                        <div class="table-responsive">
-                            <table id="tblMeetingReport" class="table table-striped table-bordered table-hover meeting-report-table">
-                                <thead>
-                                    <tr>
-                                        <th>Sl. No.</th>
-                                        <th>Application Type</th>
-                                        <th>Application No.</th>
-                                        <th>Application Date</th>
-                                        <th>Applicant / Owner</th>
-                                        <th>Registration No.</th>
-                                        <th>Vehicle Model</th>
-                                        <th>Route</th>
-                                        <th>Permit No.</th>
-                                        <th>Tax Valid Upto</th>
-                                        <th>Fitness Valid Upto</th>
-                                        <th>Insurance Valid Upto</th>
-                                        <th>FC Valid Upto</th>
-                                        <th>Application Fee</th>
-                                        <th>Objection / Remarks</th>
-                                        <th>STA Decision</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tbodyMeetingReport" runat="server"></tbody>
-                            </table>
-                        </div>
-                    </asp:Panel>
+                        <asp:Literal ID="litMeetingReportTables" runat="server" />
+</asp:Panel>
                 </div>
             </div>
         </div>
@@ -140,28 +118,49 @@
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="Server">
     <script>
+        function paginateMeetingTables() {
+            document.querySelectorAll('.meeting-report-table').forEach(function (table) {
+                var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr'));
+                var pageSize = 10, page = 1, pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+                var pager = document.getElementById(table.id + '_pager');
+                function render() {
+                    rows.forEach(function (row, index) {
+                        row.style.display = (index >= (page - 1) * pageSize && index < page * pageSize) ? '' : 'none';
+                    });
+                    if (pager) {
+                        pager.innerHTML = '<button type="button" ' + (page === 1 ? 'disabled' : '') + ' data-step="-1">Previous</button>' +
+                            '<span>Page ' + page + ' of ' + pageCount + ' (' + rows.length + ' records)</span>' +
+                            '<button type="button" ' + (page === pageCount ? 'disabled' : '') + ' data-step="1">Next</button>';
+                        pager.querySelectorAll('button').forEach(function (button) {
+                            button.addEventListener('click', function () {
+                                page = Math.min(pageCount, Math.max(1, page + Number(button.getAttribute('data-step'))));
+                                render();
+                            });
+                        });
+                    }
+                }
+                render();
+            });
+        }
         function exportMeetingReportCsv() {
-            var table = document.getElementById('tblMeetingReport');
-            if (!table || !table.querySelector('tbody tr')) {
-                alert('Generate the report before exporting.');
-                return;
-            }
+            var tables = Array.prototype.slice.call(document.querySelectorAll('.meeting-report-table'));
+            if (!tables.length) { alert('Generate the report before exporting.'); return; }
             var lines = [];
-            Array.prototype.forEach.call(table.querySelectorAll('tr'), function (row) {
-                var cells = Array.prototype.map.call(row.querySelectorAll('th,td'), function (cell) {
-                    return '"' + (cell.innerText || '').replace(/"/g, '""').trim() + '"';
+            tables.forEach(function (table) {
+                lines.push('"' + (table.getAttribute('data-report-title') || 'STA Meeting Report').replace(/"/g, '""') + '"');
+                Array.prototype.forEach.call(table.querySelectorAll('thead tr, tbody tr'), function (row) {
+                    var cells = Array.prototype.map.call(row.querySelectorAll('th,td'), function (cell) {
+                        return '"' + (cell.innerText || '').replace(/"/g, '""').trim() + '"';
+                    });
+                    lines.push(cells.join(','));
                 });
-                lines.push(cells.join(','));
+                lines.push('');
             });
             var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-            var url = URL.createObjectURL(blob);
-            var link = document.createElement('a');
-            link.href = url;
-            link.download = 'STA-Meeting-Report.csv';
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
+            var url = URL.createObjectURL(blob), link = document.createElement('a');
+            link.href = url; link.download = 'STA-Meeting-Report.csv';
+            document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
         }
+        document.addEventListener('DOMContentLoaded', paginateMeetingTables);
     </script>
 </asp:Content>
