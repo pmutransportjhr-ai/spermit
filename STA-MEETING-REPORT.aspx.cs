@@ -145,10 +145,18 @@ public partial class STA_MEETING_REPORT : Page
     private void BindReport(DataTable report)
     {
         StringBuilder html = new StringBuilder();
-        AppendReportSection(html, report, "NEW", "New Permit Application (Online) (Having Objection)", true, "OBJECTION_RECORD_FOUND");
-        AppendReportSection(html, report, "NEW", "New Permit Application (Online) (Having No Objection)", true, "NO_OBJECTION_RECORD_FOUND");
-        AppendReportSection(html, report, "RENEWAL", "Renewal Permit Application (Online)", false, null);
-        AppendReportSection(html, report, "TRANSFER", "Permit Name Transfer (Online)", false, null);
+        string fromDate = FormatReportDate(txtFromDate.Text);
+        string toDate = FormatReportDate(txtToDate.Text);
+        html.Append("<div class='meeting-report-sheet-header'>")
+            .Append("<h2 class='meeting-report-org-title'>State Transport Authority, Jharkhand</h2>")
+            .Append("<div class='meeting-report-main-title'>STA Meeting Report</div>")
+            .Append("<div class='meeting-report-date-range'>Reporting Period: ")
+            .Append(HttpUtility.HtmlEncode(fromDate)).Append(" to ").Append(HttpUtility.HtmlEncode(toDate))
+            .Append("</div></div>");
+        AppendReportSection(html, report, "NEW", "New Permit Application (Online) (Having Objection)", true, "OBJECTION_RECORD_FOUND", fromDate, toDate);
+        AppendReportSection(html, report, "NEW", "New Permit Application (Online) (Having No Objection)", true, "NO_OBJECTION_RECORD_FOUND", fromDate, toDate);
+        AppendReportSection(html, report, "RENEWAL", "Renewal Permit Application (Online)", false, null, fromDate, toDate);
+        AppendReportSection(html, report, "TRANSFER", "Permit Name Transfer (Online)", false, null, fromDate, toDate);
         litMeetingReportTables.Text = html.ToString();
         pnlReportResults.Visible = report.Rows.Count > 0;
         pnlReportMessage.Visible = true;
@@ -157,18 +165,23 @@ public partial class STA_MEETING_REPORT : Page
             : Server.HtmlEncode("Report generated successfully. " + report.Rows.Count.ToString(CultureInfo.InvariantCulture) + " record(s) found.");
     }
 
-    private void AppendReportSection(StringBuilder html, DataTable report, string appType, string title, bool isNewPermit, string reportCategory)
+    private void AppendReportSection(StringBuilder html, DataTable report, string appType, string title, bool isNewPermit, string reportCategory, string fromDate, string toDate)
     {
         string filter = "APPLICATION_TYPE = '" + appType + "'";
         if (!String.IsNullOrWhiteSpace(reportCategory))
             filter += " AND REPORT_CATEGORY = '" + reportCategory + "'";
         DataRow[] rows = report.Select(filter);
         if (rows.Length == 0) return;
-        string tableId = "tbl" + appType + "MeetingReport";
+        string tableId = "tbl" + appType + (String.IsNullOrWhiteSpace(reportCategory) ? "ALL" : reportCategory) + "MeetingReport";
         html.Append("<h3 class='meeting-report-section-title'>").Append(HttpUtility.HtmlEncode(title)).Append("</h3>");
+        html.Append("<div class='meeting-report-section-dates'>From Date: ")
+            .Append(HttpUtility.HtmlEncode(fromDate)).Append(" &nbsp;&nbsp; | &nbsp;&nbsp; To Date: ")
+            .Append(HttpUtility.HtmlEncode(toDate)).Append("</div>");
         html.Append("<div class='table-responsive'><table id='").Append(tableId)
             .Append("' class='table table-striped table-bordered table-hover meeting-report-table' data-report-title='")
-            .Append(HttpUtility.HtmlAttributeEncode(title)).Append("'><thead><tr>");
+            .Append(HttpUtility.HtmlAttributeEncode(title)).Append("' data-from-date='")
+            .Append(HttpUtility.HtmlAttributeEncode(fromDate)).Append("' data-to-date='")
+            .Append(HttpUtility.HtmlAttributeEncode(toDate)).Append("'><thead><tr>");
         if (isNewPermit)
         {
             AppendHeader(html, "Sl. No."); AppendHeader(html, "Route"); AppendHeader(html, "Vacancy");
@@ -266,6 +279,15 @@ public partial class STA_MEETING_REPORT : Page
         DateTime date;
         if (DateTime.TryParse(value, out date))
             return date.ToString("dd-MMM-yyyy", CultureInfo.CurrentCulture);
+        return value;
+    }
+
+    private static string FormatReportDate(string value)
+    {
+        DateTime date;
+        if (DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out date))
+            return date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         return value;
     }
 
