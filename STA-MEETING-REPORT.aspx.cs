@@ -127,8 +127,6 @@ public partial class STA_MEETING_REPORT : Page
         {
             case "NEW_PERMIT": return "NEW";
             case "RENEWAL": return "RENEWAL";
-            case "SURRENDER": return "SURRENDER";
-            case "VEHICLE_REPLACEMENT": return "REPLACEMENT";
             case "PERMIT_TRANSFER": return "TRANSFER";
             default: return "ALL";
         }
@@ -147,41 +145,105 @@ public partial class STA_MEETING_REPORT : Page
     private void BindReport(DataTable report)
     {
         StringBuilder html = new StringBuilder();
-
-        foreach (DataRow row in report.Rows)
-        {
-            html.Append("<tr>");
-            AddCell(html, Value(row, "SERIAL_NUMBER"));
-            AddCell(html, Value(row, "APPLICATION_TYPE"));
-            AddCell(html, Value(row, "APPLICATION_NUMBER"));
-            AddCell(html, FormatDate(Value(row, "APPLICATION_DATE")));
-            AddCell(html, Value(row, "APPLICANT_NAME"));
-            AddCell(html, Value(row, "REGISTRATION_NUMBER"));
-            AddCell(html, Value(row, "MAKER_MODEL"));
-            AddCell(html, Value(row, "ROUTE"));
-            AddCell(html, Value(row, "PERMIT_NUMBER"));
-            AddCell(html, FormatDate(Value(row, "TAX_PAID_UPTO")));
-            AddCell(html, FormatDate(Value(row, "FITNESS_VALID_UPTO")));
-            AddCell(html, FormatDate(Value(row, "INSURANCE_VALID_UPTO")));
-            AddCell(html, FormatDate(Value(row, "FC_VALID_UPTO")));
-            AddCell(html, Value(row, "APPLICATION_FEE"));
-            string remarks = Value(row, "OBJECTION_REMARKS");
-            if (String.IsNullOrWhiteSpace(remarks))
-                remarks = Value(row, "FINAL_REMARKS");
-            AddCell(html, remarks);
-            AddCell(html, Value(row, "STA_DECISION"));
-            html.Append("</tr>");
-        }
-
-        tbodyMeetingReport.InnerHtml = html.ToString();
+        AppendReportSection(html, report, "NEW", "New Permit", true);
+        AppendReportSection(html, report, "RENEWAL", "Renewal of Permit", false);
+        AppendReportSection(html, report, "TRANSFER", "Transfer of Permit", false);
+        litMeetingReportTables.Text = html.ToString();
         pnlReportResults.Visible = report.Rows.Count > 0;
         pnlReportMessage.Visible = true;
+        litReportMessage.Text = report.Rows.Count == 0
+            ? "No applications found for the selected filters."
+            : Server.HtmlEncode("Report generated successfully. " + report.Rows.Count.ToString(CultureInfo.InvariantCulture) + " record(s) found.");
+    }
 
-        if (report.Rows.Count == 0)
-            litReportMessage.Text = "No applications found for the selected filters.";
+    private void AppendReportSection(StringBuilder html, DataTable report, string appType, string title, bool isNewPermit)
+    {
+        DataRow[] rows = report.Select("APPLICATION_TYPE = '" + appType + "'");
+        if (rows.Length == 0) return;
+        string tableId = "tbl" + appType + "MeetingReport";
+        html.Append("<h3 class='meeting-report-section-title'>").Append(HttpUtility.HtmlEncode(title)).Append("</h3>");
+        html.Append("<div class='table-responsive'><table id='").Append(tableId)
+            .Append("' class='table table-striped table-bordered table-hover meeting-report-table' data-report-title='")
+            .Append(HttpUtility.HtmlAttributeEncode(title)).Append("'><thead><tr>");
+        if (isNewPermit)
+        {
+            AppendHeader(html, "Sl. No."); AppendHeader(html, "Route"); AppendHeader(html, "Vacancy");
+            AppendHeader(html, "No. of Applicant"); AppendHeader(html, "Application No. / Date");
+            AppendHeader(html, "Name"); AppendHeader(html, "Reg No. / Model");
+            AppendHeader(html, "Documents Validity"); AppendHeader(html, "Application Fee");
+            AppendHeader(html, "Remarks"); AppendHeader(html, "STA Decision");
+        }
         else
-            litReportMessage.Text = Server.HtmlEncode("Report generated successfully. " +
-                report.Rows.Count.ToString(CultureInfo.InvariantCulture) + " record(s) found.");
+        {
+            AppendHeader(html, "Sl. No."); AppendHeader(html, "Application No. / Date");
+            AppendHeader(html, "Route"); AppendHeader(html, "Name");
+            AppendHeader(html, "Registration No. / Model"); AppendHeader(html, "Document Validity");
+            AppendHeader(html, "Permit No."); AppendHeader(html, "Validity");
+            AppendHeader(html, "Renewal Fee"); AppendHeader(html, "Remarks"); AppendHeader(html, "STA Decision");
+        }
+        html.Append("</tr></thead><tbody>");
+        System.Collections.Generic.Dictionary<string, int> routeCounts =
+            new System.Collections.Generic.Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (isNewPermit)
+        {
+            foreach (DataRow row in rows)
+            {
+                string route = Value(row, "ROUTE");
+                if (!routeCounts.ContainsKey(route)) routeCounts[route] = 0;
+                routeCounts[route]++;
+            }
+        }
+        int serial = 1;
+        foreach (DataRow row in rows)
+        {
+            html.Append("<tr>");
+            AddCell(html, serial.ToString(CultureInfo.InvariantCulture));
+            string appAndDate = Value(row, "APPLICATION_NUMBER") + " / " + FormatDate(Value(row, "APPLICATION_DATE"));
+            string vehicle = Value(row, "REGISTRATION_NUMBER") + " / " + Value(row, "MAKER_MODEL");
+            string documents = BuildDocumentValidity(row);
+            if (isNewPermit)
+            {
+                string route = Value(row, "ROUTE");
+                AddCell(html, route);
+                AddCell(html, Value(row, "VACANCY"));
+                AddCell(html, routeCounts.ContainsKey(route) ? routeCounts[route].ToString(CultureInfo.InvariantCulture) : "0");
+                AddCell(html, appAndDate); AddCell(html, Value(row, "APPLICANT_NAME"));
+                AddCell(html, vehicle); AddCell(html, documents); AddCell(html, Value(row, "APPLICATION_FEE"));
+            }
+            else
+            {
+                AddCell(html, appAndDate); AddCell(html, Value(row, "ROUTE"));
+                AddCell(html, Value(row, "APPLICANT_NAME")); AddCell(html, vehicle);
+                AddCell(html, documents); AddCell(html, Value(row, "PERMIT_NUMBER"));
+                AddCell(html, BuildPermitValidity(row)); AddCell(html, Value(row, "APPLICATION_FEE"));
+            }
+            // Intentionally blank: these columns are reserved for STA meeting entry.
+            AddCell(html, String.Empty); AddCell(html, String.Empty);
+            html.Append("</tr>");
+            serial++;
+        }
+        html.Append("</tbody></table></div><div class='meeting-report-pagination' id='")
+            .Append(tableId).Append("_pager'></div>");
+    }
+
+    private static void AppendHeader(StringBuilder html, string value)
+    {
+        html.Append("<th>").Append(HttpUtility.HtmlEncode(value)).Append("</th>");
+    }
+
+    private static string BuildDocumentValidity(DataRow row)
+    {
+        return "Tax: " + FormatDate(Value(row, "TAX_PAID_UPTO")) +
+            " | Fitness: " + FormatDate(Value(row, "FITNESS_VALID_UPTO")) +
+            " | Insurance: " + FormatDate(Value(row, "INSURANCE_VALID_UPTO")) +
+            " | FC: " + FormatDate(Value(row, "FC_VALID_UPTO"));
+    }
+
+    private static string BuildPermitValidity(DataRow row)
+    {
+        string from = FormatDate(Value(row, "VALID_FROM"));
+        string upto = FormatDate(Value(row, "VALID_UPTO"));
+        return String.IsNullOrWhiteSpace(from) && String.IsNullOrWhiteSpace(upto) ? String.Empty : from + " - " + upto;
     }
 
     private static string Value(DataRow row, string column)
