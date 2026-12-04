@@ -125,6 +125,7 @@
 </asp:Content>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="Server">
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <script>
         function paginateMeetingTables() {
             document.querySelectorAll('.meeting-report-table').forEach(function (table) {
