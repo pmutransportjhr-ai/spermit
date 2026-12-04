@@ -184,33 +184,35 @@ public partial class STA_MEETING_REPORT : Page
             .Append(HttpUtility.HtmlAttributeEncode(toDate)).Append("'><thead><tr>");
         if (isNewPermit)
         {
-            AppendHeader(html, "Sl. No."); AppendHeader(html, "Route"); AppendHeader(html, "Vacancy");
-            AppendHeader(html, "No. of Applicant"); AppendHeader(html, "Application No. / Date");
+            AppendHeader(html, "Sl. No."); AppendHeader(html, "Route"); AppendHeader(html, "Available Vacancies");
+            AppendHeader(html, "Total Applicants"); AppendHeader(html, "Application No. / Applied Date");
             AppendHeader(html, "Name"); AppendHeader(html, "Reg No. / Model");
             AppendHeader(html, "Documents Validity"); AppendHeader(html, "Application Fee");
             AppendHeader(html, "Remarks"); AppendHeader(html, "STA Decision");
         }
         else
         {
-            AppendHeader(html, "Sl. No."); AppendHeader(html, "Application No. / Date");
+            AppendHeader(html, "Sl. No."); AppendHeader(html, "Application No. / Applied Date");
             AppendHeader(html, "Route"); AppendHeader(html, "Name");
             AppendHeader(html, "Registration No. / Model"); AppendHeader(html, "Document Validity");
             AppendHeader(html, "Permit No."); AppendHeader(html, "Validity");
             AppendHeader(html, "Renewal Fee"); AppendHeader(html, "Remarks"); AppendHeader(html, "STA Decision");
         }
         html.Append("</tr></thead><tbody>");
-        System.Collections.Generic.Dictionary<int, int> routeCounts =
-            new System.Collections.Generic.Dictionary<int, int>();
+        System.Collections.Generic.Dictionary<int, System.Collections.Generic.HashSet<int>> routeApplicants =
+            new System.Collections.Generic.Dictionary<int, System.Collections.Generic.HashSet<int>>();
         if (isNewPermit)
         {
-            // Count all filtered New Permit applications for each route, across both
-            // objection categories, so each category heading shows the same route total.
-            foreach (DataRow row in report.Select("APPLICATION_TYPE = 'NEW'"))
+            // Count distinct New Permit applications per route across both objection categories.
+            // Vacancy is route capacity; the applicant count is not capped by that capacity.
+            foreach (DataRow applicantRow in report.Select("APPLICATION_TYPE = 'NEW'"))
             {
-                int routeId;
-                if (!Int32.TryParse(Value(row, "ROUTE_ID"), out routeId)) continue;
-                if (!routeCounts.ContainsKey(routeId)) routeCounts[routeId] = 0;
-                routeCounts[routeId]++;
+                int routeId, appId;
+                if (!Int32.TryParse(Value(applicantRow, "ROUTE_ID"), out routeId) ||
+                    !Int32.TryParse(Value(applicantRow, "APP_ID"), out appId)) continue;
+                if (!routeApplicants.ContainsKey(routeId))
+                    routeApplicants[routeId] = new System.Collections.Generic.HashSet<int>();
+                routeApplicants[routeId].Add(appId);
             }
         }
         int serial = 1;
@@ -225,15 +227,15 @@ public partial class STA_MEETING_REPORT : Page
             {
                 int routeId;
                 Int32.TryParse(Value(row, "ROUTE_ID"), out routeId);
-                AddCell(html, Value(row, "ROUTE"));
+                AddCell(html, CleanRoute(Value(row, "ROUTE")));
                 AddCell(html, Value(row, "VACANCY"));
-                AddCell(html, routeCounts.ContainsKey(routeId) ? routeCounts[routeId].ToString(CultureInfo.InvariantCulture) : "0");
+                AddCell(html, routeApplicants.ContainsKey(routeId) ? routeApplicants[routeId].Count.ToString(CultureInfo.InvariantCulture) : "0");
                 AddCell(html, appAndDate); AddCell(html, Value(row, "APPLICANT_NAME"));
                 AddCell(html, vehicle); AddCell(html, documents); AddCell(html, Value(row, "APPLICATION_FEE"));
             }
             else
             {
-                AddCell(html, appAndDate); AddCell(html, Value(row, "ROUTE"));
+                AddCell(html, appAndDate); AddCell(html, CleanRoute(Value(row, "ROUTE")));
                 AddCell(html, Value(row, "APPLICANT_NAME")); AddCell(html, vehicle);
                 AddCell(html, documents); AddCell(html, Value(row, "PERMIT_NUMBER"));
                 AddCell(html, BuildPermitValidity(row)); AddCell(html, Value(row, "APPLICATION_FEE"));
@@ -250,6 +252,16 @@ public partial class STA_MEETING_REPORT : Page
     private static void AppendHeader(StringBuilder html, string value)
     {
         html.Append("<th>").Append(HttpUtility.HtmlEncode(value)).Append("</th>");
+    }
+
+    private static string CleanRoute(string route)
+    {
+        if (String.IsNullOrWhiteSpace(route)) return String.Empty;
+        string plainText = HttpUtility.HtmlDecode(route);
+        plainText = System.Text.RegularExpressions.Regex.Replace(plainText, "<[^>]*>", String.Empty);
+        plainText = plainText.Replace("\u00A0", " ");
+        plainText = System.Text.RegularExpressions.Regex.Replace(plainText, "\\s+", " ").Trim();
+        return plainText;
     }
 
     private static string BuildDocumentValidity(DataRow row)
