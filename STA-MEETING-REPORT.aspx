@@ -48,7 +48,7 @@
                             </div>
                             <div class="col-md-4 text-right no-print">
                                 <button type="button" class="btn btn-default" onclick="window.print();"><i class="fa fa-print"></i> Print</button>
-                                <button type="button" class="btn btn-success" onclick="exportMeetingReportCsv();"><i class="fa fa-file-excel-o"></i> Export CSV</button>
+                                <button type="button" class="btn btn-success" onclick="exportMeetingReportExcel();"><i class="fa fa-file-excel-o"></i> Export Excel</button>
                             </div>
                         </div>
                     </div>
@@ -150,33 +150,84 @@
                 render();
             });
         }
-        function exportMeetingReportCsv() {
+        async function exportMeetingReportExcel() {
             var tables = Array.prototype.slice.call(document.querySelectorAll('.meeting-report-table'));
             if (!tables.length) { alert('Generate the report before exporting.'); return; }
-            var lines = [];
-            var sheetHeader = document.querySelector('.meeting-report-sheet-header');
-            if (sheetHeader) {
-                sheetHeader.querySelectorAll('.meeting-report-org-title, .meeting-report-main-title, .meeting-report-date-range').forEach(function (item) {
-                    lines.push('"' + (item.innerText || '').replace(/"/g, '""').trim() + '"');
-                });
-                lines.push('');
+            if (typeof ExcelJS === 'undefined') {
+                alert('Excel export library could not be loaded. Check your internet connection and try again.');
+                return;
             }
-            tables.forEach(function (table) {
-                lines.push('"' + (table.getAttribute('data-report-title') || 'STA Meeting Report').replace(/"/g, '""') + '"');
-                lines.push('"From Date" ,"' + (table.getAttribute('data-from-date') || '') + '"');
-                lines.push('"To Date" ,"' + (table.getAttribute('data-to-date') || '') + '"');
-                Array.prototype.forEach.call(table.querySelectorAll('thead tr, tbody tr'), function (row) {
-                    var cells = Array.prototype.map.call(row.querySelectorAll('th,td'), function (cell) {
-                        return '"' + (cell.innerText || '').replace(/"/g, '""').trim() + '"';
-                    });
-                    lines.push(cells.join(','));
-                });
-                lines.push('');
+            var workbook = new ExcelJS.Workbook();
+            workbook.creator = 'State Transport Authority, Jharkhand';
+            workbook.title = 'STA Meeting Report';
+            var sheet = workbook.addWorksheet('STA Meeting Report', {
+                pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+                views: [{ state: 'frozen', ySplit: 8 }]
             });
-            var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-            var url = URL.createObjectURL(blob), link = document.createElement('a');
-            link.href = url; link.download = 'STA-Meeting-Report.csv';
-            document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
+            var cols = 12;
+            var org = document.querySelector('.meeting-report-org-title');
+            var heading = document.querySelector('.meeting-report-main-title');
+            var period = document.querySelector('.meeting-report-date-range');
+            sheet.addRow([org ? org.innerText.trim() : 'STATE TRANSPORT AUTHORITY, JHARKHAND']);
+            sheet.mergeCells(1, 1, 1, cols);
+            sheet.addRow([heading ? heading.innerText.trim() : 'STA Meeting Report']);
+            sheet.mergeCells(2, 1, 2, 4);
+            sheet.addRow([period ? period.innerText.trim() : '']);
+            sheet.mergeCells(3, 1, 3, 4);
+            sheet.addRow([]);
+            [1, 2, 3].forEach(function (n) {
+                var r = sheet.getRow(n);
+                r.alignment = { horizontal: 'center', vertical: 'middle' };
+                r.font = { bold: true, color: { argb: 'FF174F78' }, size: n === 1 ? 16 : 12 };
+            });
+            sheet.getRow(1).height = 30;
+            sheet.getRow(2).height = 25;
+            sheet.getRow(3).height = 23;
+            tables.forEach(function (table) {
+                var titleRow = sheet.addRow([table.getAttribute('data-report-title') || 'STA Meeting Report']);
+                sheet.mergeCells(titleRow.number, 1, titleRow.number, cols);
+                titleRow.height = 28;
+                titleRow.font = { bold: true, size: 13, color: { argb: 'FF174F78' } };
+                titleRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF5FA' } };
+                titleRow.alignment = { vertical: 'middle' };
+                var f = sheet.addRow(['From Date', table.getAttribute('data-from-date') || '']);
+                var t = sheet.addRow(['To Date', table.getAttribute('data-to-date') || '']);
+                [f, t].forEach(function (r) {
+                    r.font = { bold: true, size: 10, color: { argb: 'FF405B72' } };
+                    r.alignment = { vertical: 'middle' };
+                });
+                var htmlRows = Array.prototype.slice.call(table.querySelectorAll('thead tr, tbody tr'));
+                htmlRows.forEach(function (htmlRow, index) {
+                    var vals = Array.prototype.map.call(htmlRow.querySelectorAll('th,td'), function (cell) {
+                        return (cell.innerText || '').replace(/\s+/g, ' ').trim();
+                    });
+                    var row = sheet.addRow(vals);
+                    row.height = index === 0 ? 32 : 30;
+                    row.eachCell(function (cell) {
+                        cell.alignment = { vertical: 'middle', wrapText: true };
+                        if (index === 0) {
+                            cell.font = { bold: true, color: { argb: 'FF203F59' }, size: 10 };
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5EFF7' } };
+                            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                            cell.border = { bottom: { style: 'thin', color: { argb: 'FF9FB5C7' } } };
+                        } else {
+                            cell.font = { size: 9 };
+                            cell.border = { bottom: { style: 'hair', color: { argb: 'FFD8E1E8' } } };
+                        }
+                    });
+                });
+                sheet.addRow([]);
+            });
+            [8, 17, 18, 22, 28, 28, 42, 24, 42, 16, 18, 18].forEach(function (w, i) {
+                sheet.getColumn(i + 1).width = w;
+            });
+            var buffer = await workbook.xlsx.writeBuffer();
+            var blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url; a.download = 'STA-Meeting-Report.xlsx';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
         }
         document.addEventListener('DOMContentLoaded', paginateMeetingTables);
     </script>
