@@ -170,7 +170,11 @@ public partial class STA_MEETING_REPORT : Page
         string filter = "APPLICATION_TYPE = '" + appType + "'";
         if (!String.IsNullOrWhiteSpace(reportCategory))
             filter += " AND REPORT_CATEGORY = '" + reportCategory + "'";
-        DataRow[] rows = report.Select(filter);
+        DataRow[] rows = report.Select(
+            filter,
+            isNewPermit
+                ? "ROUTE_ID ASC, APPLICATION_DATE DESC, APP_ID DESC"
+                : "APPLICATION_DATE DESC, APP_ID DESC");
         if (rows.Length == 0) return;
         string tableId = "tbl" + appType + (String.IsNullOrWhiteSpace(reportCategory) ? "ALL" : reportCategory) + "MeetingReport";
         html.Append("<h3 class='meeting-report-section-title'>").Append(HttpUtility.HtmlEncode(title)).Append("</h3>");
@@ -230,6 +234,8 @@ public partial class STA_MEETING_REPORT : Page
             }
         }
         int serial = 1;
+        System.Collections.Generic.HashSet<string> renderedRouteGroups =
+            new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (DataRow row in rows)
         {
             html.Append("<tr>");
@@ -241,10 +247,27 @@ public partial class STA_MEETING_REPORT : Page
             {
                 int routeId;
                 Int32.TryParse(Value(row, "ROUTE_ID"), out routeId);
-                AddCell(html, CleanRoute(Value(row, "ROUTE")));
-                AddCell(html, Value(row, "VACANCY"));
-                AddCell(html, categoryApplicants.ContainsKey(routeId) ? categoryApplicants[routeId].Count.ToString(CultureInfo.InvariantCulture) : "0");
-                AddCell(html, routeApplicants.ContainsKey(routeId) ? routeApplicants[routeId].Count.ToString(CultureInfo.InvariantCulture) : "0");
+                string routeGroupKey = Value(row, "ROUTE_ID");
+                if (String.IsNullOrWhiteSpace(routeGroupKey))
+                    routeGroupKey = "APP:" + Value(row, "APP_ID");
+
+                bool firstApplicationForRoute = renderedRouteGroups.Add(routeGroupKey);
+                if (firstApplicationForRoute)
+                {
+                    AddCell(html, CleanRoute(Value(row, "ROUTE")));
+                    AddCell(html, Value(row, "VACANCY"));
+                    AddCell(html, categoryApplicants.ContainsKey(routeId) ? categoryApplicants[routeId].Count.ToString(CultureInfo.InvariantCulture) : "0");
+                    AddCell(html, routeApplicants.ContainsKey(routeId) ? routeApplicants[routeId].Count.ToString(CultureInfo.InvariantCulture) : "0");
+                }
+                else
+                {
+                    // Route-level information is displayed once; subsequent rows list each applicant.
+                    AddCell(html, String.Empty);
+                    AddCell(html, String.Empty);
+                    AddCell(html, String.Empty);
+                    AddCell(html, String.Empty);
+                }
+
                 AddCell(html, appAndDate); AddCell(html, Value(row, "APPLICANT_NAME"));
                 AddCell(html, vehicle); AddCell(html, documents); AddCell(html, Value(row, "APPLICATION_FEE"));
             }
