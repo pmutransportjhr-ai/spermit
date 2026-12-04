@@ -178,7 +178,7 @@ public partial class STA_MEETING_REPORT : Page
             .Append(HttpUtility.HtmlEncode(fromDate)).Append(" &nbsp;&nbsp; | &nbsp;&nbsp; To Date: ")
             .Append(HttpUtility.HtmlEncode(toDate)).Append("</div>");
         html.Append("<div class='table-responsive'><table id='").Append(tableId)
-            .Append("' class='table table-striped table-bordered table-hover meeting-report-table' data-report-title='")
+            .Append(isNewPermit ? "' class='table table-striped table-bordered table-hover meeting-report-table meeting-report-table-new' data-report-title='" : "' class='table table-striped table-bordered table-hover meeting-report-table' data-report-title='")
             .Append(HttpUtility.HtmlAttributeEncode(title)).Append("' data-from-date='")
             .Append(HttpUtility.HtmlAttributeEncode(fromDate)).Append("' data-to-date='")
             .Append(HttpUtility.HtmlAttributeEncode(toDate)).Append("'><thead><tr>");
