@@ -20,6 +20,9 @@
         .meeting-report-pagination button:disabled { opacity: .45; cursor: not-allowed; }
         .meeting-report-table th { background: #e5eff7; color: #203f59; font-weight: 800; font-size: 14px; white-space: nowrap; vertical-align: middle !important; }
         .meeting-report-table td { white-space: nowrap; vertical-align: middle !important; font-size: 13px; }
+        .meeting-report-table-new td:nth-child(2), .meeting-report-table:not(.meeting-report-table-new) td:nth-child(3) { white-space: normal; min-width: 260px; max-width: 390px; line-height: 1.45; }
+        .meeting-report-table-new td:nth-child(3), .meeting-report-table-new td:nth-child(4) { text-align: center; font-weight: 700; }
+        .meeting-report-table tbody tr { height: 42px; }
         .meeting-report-note { background: #f3f8fc; border-left: 4px solid #4b8db8; padding: 12px 15px; color: #52677a; }
         .meeting-report-actions { display: flex; gap: 8px; align-items: end; }
         @media print { .no-print { display: none !important; } .meeting-report-card { box-shadow: none; } .meeting-report-sheet-header { background: #fff !important; border: 1px solid #777; border-top: 4px solid #000; } .meeting-report-org-title, .meeting-report-main-title, .meeting-report-date-range { color: #000 !important; background: #fff !important; } .meeting-report-section-title { color: #000 !important; background: #f1f1f1 !important; border-left: 4px solid #000; font-size: 20px; font-weight: 800; page-break-after: avoid; } .meeting-report-table th { font-weight: 800 !important; } }
