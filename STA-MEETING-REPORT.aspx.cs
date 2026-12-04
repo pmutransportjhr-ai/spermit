@@ -185,7 +185,7 @@ public partial class STA_MEETING_REPORT : Page
         if (isNewPermit)
         {
             AppendHeader(html, "Sl. No."); AppendHeader(html, "Route"); AppendHeader(html, "Available Vacancies");
-            AppendHeader(html, "Total Applicants"); AppendHeader(html, "Application No. / Applied Date");
+            AppendHeader(html, "Applicants in This Category"); AppendHeader(html, "Total Route Applicants"); AppendHeader(html, "Application No. / Applied Date");
             AppendHeader(html, "Name"); AppendHeader(html, "Reg No. / Model");
             AppendHeader(html, "Documents Validity"); AppendHeader(html, "Application Fee");
             AppendHeader(html, "Remarks"); AppendHeader(html, "STA Decision");
@@ -215,6 +215,20 @@ public partial class STA_MEETING_REPORT : Page
                 routeApplicants[routeId].Add(appId);
             }
         }
+        System.Collections.Generic.Dictionary<int, System.Collections.Generic.HashSet<int>> categoryApplicants =
+            new System.Collections.Generic.Dictionary<int, System.Collections.Generic.HashSet<int>>();
+        if (isNewPermit)
+        {
+            foreach (DataRow applicantRow in rows)
+            {
+                int routeId, appId;
+                if (!Int32.TryParse(Value(applicantRow, "ROUTE_ID"), out routeId) ||
+                    !Int32.TryParse(Value(applicantRow, "APP_ID"), out appId)) continue;
+                if (!categoryApplicants.ContainsKey(routeId))
+                    categoryApplicants[routeId] = new System.Collections.Generic.HashSet<int>();
+                categoryApplicants[routeId].Add(appId);
+            }
+        }
         int serial = 1;
         foreach (DataRow row in rows)
         {
@@ -229,6 +243,7 @@ public partial class STA_MEETING_REPORT : Page
                 Int32.TryParse(Value(row, "ROUTE_ID"), out routeId);
                 AddCell(html, CleanRoute(Value(row, "ROUTE")));
                 AddCell(html, Value(row, "VACANCY"));
+                AddCell(html, categoryApplicants.ContainsKey(routeId) ? categoryApplicants[routeId].Count.ToString(CultureInfo.InvariantCulture) : "0");
                 AddCell(html, routeApplicants.ContainsKey(routeId) ? routeApplicants[routeId].Count.ToString(CultureInfo.InvariantCulture) : "0");
                 AddCell(html, appAndDate); AddCell(html, Value(row, "APPLICANT_NAME"));
                 AddCell(html, vehicle); AddCell(html, documents); AddCell(html, Value(row, "APPLICATION_FEE"));
