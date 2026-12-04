@@ -197,9 +197,10 @@
                     r.alignment = { vertical: 'middle' };
                 });
                 var htmlRows = Array.prototype.slice.call(table.querySelectorAll('thead tr, tbody tr'));
+                var headerExcelRow = sheet.rowCount + 1;
                 htmlRows.forEach(function (htmlRow, index) {
                     var vals = Array.prototype.map.call(htmlRow.querySelectorAll('th,td'), function (cell) {
-                        return (cell.innerText || '').replace(/\s+/g, ' ').trim();
+                        return (cell.innerText || '').replace(/\\s+/g, ' ').trim();
                     });
                     var row = sheet.addRow(vals);
                     row.height = index === 0 ? 32 : 30;
@@ -216,6 +217,28 @@
                         }
                     });
                 });
+
+                // Merge route-level cells vertically for each grouped New Permit route.
+                if (table.classList.contains('meeting-report-table-new')) {
+                    var bodyRows = Array.prototype.slice.call(table.querySelectorAll('tbody tr'));
+                    var groupStart = 0;
+                    while (groupStart < bodyRows.length) {
+                        var groupEnd = groupStart;
+                        while (groupEnd + 1 < bodyRows.length) {
+                            var nextRoute = bodyRows[groupEnd + 1].querySelectorAll('td')[1];
+                            if (!nextRoute || (nextRoute.innerText || '').trim() !== '') break;
+                            groupEnd++;
+                        }
+                        if (groupEnd > groupStart) {
+                            var firstExcelRow = headerExcelRow + 1 + groupStart;
+                            var lastExcelRow = headerExcelRow + 1 + groupEnd;
+                            for (var col = 2; col <= 5; col++) {
+                                sheet.mergeCells(firstExcelRow, col, lastExcelRow, col);
+                            }
+                        }
+                        groupStart = groupEnd + 1;
+                    }
+                }
                 sheet.addRow([]);
             });
             [8, 17, 18, 22, 28, 28, 42, 24, 42, 16, 18, 18].forEach(function (w, i) {
