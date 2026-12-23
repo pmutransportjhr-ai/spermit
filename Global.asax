@@ -39,7 +39,6 @@
 
             cookie.HttpOnly = true;
             cookie.Secure = HttpContext.Current.Request.IsSecureConnection;
-            cookie.SameSite = SameSiteMode.Lax;
         }
     }
     void Application_Start(object sender, EventArgs e) 
