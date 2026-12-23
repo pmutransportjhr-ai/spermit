@@ -1,4 +1,4 @@
-﻿using SoftEra.JHT.Infrastructure;
+using SoftEra.JHT.Infrastructure;
 using System;
 using System.Data;
 using System.Data.SqlClient;
@@ -34,9 +34,12 @@ public partial class Login : System.Web.UI.Page
         {
             login();
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            Response.Write(ex.ToString());
+            // Do not disclose stack traces, SQL details or server paths to clients.
+            ScriptManager.RegisterClientScriptBlock(Page, Page.GetType(),
+                Guid.NewGuid().ToString(),
+                "alert('Unable to process the login request. Please try again.');", true);
         }
     }
 
@@ -48,9 +51,23 @@ public partial class Login : System.Web.UI.Page
         string TYPE = ddlType.SelectedValue;
         string Upass = hfpwd.Value;
 
+        if (string.IsNullOrWhiteSpace(LOGIN_ID) || LOGIN_ID.Length > 100 ||
+            (TYPE != "STA" && TYPE != "RTA") ||
+            string.IsNullOrWhiteSpace(Upass) || Upass.Length > 256 ||
+            Session["salt"] == null)
+        {
+            ScriptManager.RegisterClientScriptBlock(Page, Page.GetType(),
+                Guid.NewGuid().ToString(),
+                "alert('Sorry! Invalid Login Details');", true);
+            return;
+        }
+
+        LOGIN_ID = LOGIN_ID.Trim();
         Session["msg"] = "";
 
         HttpCookie cookie = new HttpCookie("Temp");
+        cookie.HttpOnly = true;
+        cookie.Secure = Request.IsSecureConnection;
 
         Session["Temp"] = random.Next(59999, 199999).ToString();
         cookie.Value = Session["Temp"].ToString();
@@ -119,7 +136,7 @@ public partial class Login : System.Web.UI.Page
             }
             else
             {
-                string Message = MSG.Replace("\n", "").Replace("\r", "");
+                string Message = HttpUtility.JavaScriptStringEncode(MSG);
                 ScriptManager.RegisterClientScriptBlock(Page, Page.GetType(),
                     Guid.NewGuid().ToString(),
                     "alert('" + Message + "');", true);
@@ -148,14 +165,8 @@ public partial class Login : System.Web.UI.Page
 
     public static string getclientIP()
     {
-        string ip = HttpContext.Current.Request.ServerVariables["HTTP_X_FORWARDED_FOR"];
-        if (!string.IsNullOrEmpty(ip))
-        {
-            return ip.Split(',')[0];
-        }
-        else
-        {
-            return HttpContext.Current.Request.ServerVariables["REMOTE_ADDR"];
-        }
+        // X-Forwarded-For is client-controlled unless the immediate proxy is
+        // explicitly trusted and configured. Use the transport peer address.
+        return HttpContext.Current.Request.ServerVariables["REMOTE_ADDR"];
     }
 }
