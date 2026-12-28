@@ -1,9 +1,9 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/JHTRANSPORT.master"
-    AutoEventWireup="true" CodeFile="../PermitHomePage.aspx.cs"
+    AutoEventWireup="true" CodeFile="../../PermitHomePage.aspx.cs"
     Inherits="PermitHomePage" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <base href="<%= ResolveUrl("~/") %>" />
+    <base href="/" />
 
     <style>
         /* ================= HERO SLIDER & NOTICE BOARD ================= */
