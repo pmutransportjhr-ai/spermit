@@ -80,6 +80,19 @@
     //}
     
 
+    void Session_Start(object sender, EventArgs e)
+    {
+        string cacheKey = "Spermit.AuthSession." + Session.SessionID;
+        System.Collections.Hashtable values =
+            System.Web.HttpRuntime.Cache.Remove(cacheKey) as System.Collections.Hashtable;
+
+        if (values != null)
+        {
+            foreach (System.Collections.DictionaryEntry item in values)
+                Session[Convert.ToString(item.Key)] = item.Value;
+        }
+    }
+
     void Session_End(object sender, EventArgs e) 
     {
         // Code that runs when a session ends. 
