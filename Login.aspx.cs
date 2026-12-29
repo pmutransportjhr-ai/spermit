@@ -18,6 +18,7 @@ public partial class Login : System.Web.UI.Page
     {
         Page.ViewStateUserKey = Session.SessionID;
         Response.Cache.SetCacheability(HttpCacheability.NoCache);
+        Response.Cache.SetNoStore();
         Page.Theme = "";
     }
 
