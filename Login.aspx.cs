@@ -150,8 +150,10 @@ public partial class Login : System.Web.UI.Page
             return;
         }
 
+        string nextCaptcha = Convert.ToString(Session["LoginCaptcha"]);
         Session.Clear();
-        Session.Abandon();
+        Session["salt"] = salt;
+        Session["LoginCaptcha"] = nextCaptcha;
         if (sessionResult.IndexOf("already logged in", StringComparison.OrdinalIgnoreCase) >= 0)
             ShowLoginMessage("Sorry, you are already logged in from another browser or system.");
         else
