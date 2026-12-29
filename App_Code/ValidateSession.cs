@@ -22,9 +22,9 @@ public class ValidateSession
             var obj = SQLHelper.ExecuteScalar(SQLHelper.GetConnString(), CommandType.StoredProcedure, "SESSION_HISTORY_AED", parameters);
             return Convert.ToString(obj);
         }
-        catch(Exception ex)
+        catch(Exception)
         {
-            return ex.Message.ToString();
+            return "SessionValidationFailed";
         }
     }
     public static String DeleteUserSession(String Employee_ID, String USER_TYPE, String Browser)
