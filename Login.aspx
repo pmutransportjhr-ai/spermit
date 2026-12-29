@@ -539,8 +539,6 @@
 
     <script type="text/javascript">
         $(document).ready(function () {
-            generateCaptcha();
-
             // Disable copy, paste, cut, drag, drop
             $('input').on('copy paste cut drag drop', function (e) {
                 e.preventDefault();
@@ -559,28 +557,6 @@
             });
         });
 
-        // Generate Captcha
-        function generateCaptcha() {
-            var alpha = [
-                'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
-                'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j', 'k', 'l', 'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
-                '1', '2', '3', '4', '5', '6', '7', '8', '9'
-            ];
-
-            var code = "";
-            for (var i = 0; i < 6; i++) {
-                code += alpha[Math.floor(Math.random() * alpha.length)];
-            }
-
-            $('#<%= imgCaptcha.ClientID %>').val(code);
-            $('#<%= hdnCap.ClientID %>').val(code);
-        }
-
-        // Refresh Captcha
-        $(document).on("click", "#refCaptchta", function () {
-            generateCaptcha();
-        });
-
         function validatelogin() {
             var LOGIN_ID = $('#<%= txtLogin.ClientID %>').val();
             var PASSWORD = $('#<%= txtPassword.ClientID %>').val();
@@ -592,16 +568,9 @@
             if (type === "0") { alert("Select User Type"); return false; }
             if (!captcha) { alert("Enter Captcha"); return false; }
 
-            var actual = $('#<%= hdnCap.ClientID %>').val();
-
-            if (captcha.trim() !== actual.trim()) {
-                alert("Invalid Captcha");
-                generateCaptcha();
-                return false;
-            }
-
+            // CAPTCHA is checked on the server against a session-bound value.
             // Hashing
-            var salt = '<%= Session["salt"] %>';
+            var salt = '<%= HttpUtility.JavaScriptStringEncode(Convert.ToString(Session["salt"])) %>';
             var hash = hex_sha512(hex_sha512(PASSWORD) + salt);
 
             document.getElementById('<%= txtPassword.ClientID %>').value = hash;
@@ -732,18 +701,14 @@
                     <label class="form-label-custom">Security Captcha</label>
                     <div class="captcha-row">
                         <asp:TextBox ID="imgCaptcha" runat="server" ReadOnly="true" CssClass="captcha-display-box" />
-                        <div id="refCaptchta" class="captcha-refresh-btn" title="Refresh Captcha Code">
-                            <i class="fa fa-arrows-rotate fs-5"></i>
-                        </div>
+                        <asp:Button ID="btnCaptchaRefresh" runat="server" Text="↻" CssClass="captcha-refresh-btn" ToolTip="Refresh Captcha Code" CausesValidation="false" OnClick="btnCaptchaRefresh_Click" />
                     </div>
-
-                    <asp:HiddenField ID="hdnCap" runat="server" />
 
                     <!-- ENTER CAPTCHA -->
                     <label class="form-label-custom">Enter Captcha Code <span class="text-danger">*</span></label>
                     <div class="input-group-custom">
                         <i class="fa fa-font input-icon"></i>
-                        <input id="txtCaptcha" class="form-control-custom" placeholder="Enter the 6-character code above" autocomplete="off" />
+                        <input id="txtCaptcha" name="txtCaptcha" class="form-control-custom" placeholder="Enter the 6-character code above" autocomplete="off" />
                     </div>
 
                     <!-- PRIMARY LOGIN BUTTON -->
