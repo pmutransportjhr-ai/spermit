@@ -137,8 +137,6 @@
                     <div class="portlet-body">
                         <div class="row">
                             <div class="col-md-12 col-sm-12">
-                                <input id="txtUserKey" type="text" runat="server" style="display:none;" />
-                                <input id="txtoldPasswordhide" type="text" runat="server" style="display:none;" />
                                 <input type="text" style="display:none;" id="hfpwd" runat="server" />
                                 <input type="text" style="display:none;" id="hfpwdold" runat="server" />
                             </div>
