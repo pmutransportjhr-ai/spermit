@@ -60,7 +60,7 @@
         <script type="text/javascript">
             function returnHashCode() {
                 var PASSWORD = $('#txtoldPassword').val();
-                var salt = '<%=Session["salt"]%>';
+                var salt = '<%= HttpUtility.JavaScriptStringEncode(Convert.ToString(Session["salt"])) %>';
                 var hash = hex_sha512(hex_sha512(PASSWORD) + salt);
                 document.getElementById('hfpwdold').value = hash;
                 document.getElementById('txtoldPassword').value = hash;
@@ -71,7 +71,7 @@
                 //debugger;
                 //alert("Here 2");
                 var PASSWORD = $('#txtPassword').val();
-                var salt = '<%=Session["salt"]%>';
+                var salt = '<%= HttpUtility.JavaScriptStringEncode(Convert.ToString(Session["salt"])) %>';
                 var hash = hex_sha512(hex_sha512(PASSWORD) + salt);
                 document.getElementById('txtPassword').value = hash;
                 document.getElementById('txtCPassword').value = hash;
