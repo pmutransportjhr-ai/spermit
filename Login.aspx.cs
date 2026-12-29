@@ -151,7 +151,7 @@ public partial class Login : System.Web.UI.Page
 
         Session.Clear();
         Session.Abandon();
-        if (sessionResult == "AlreadyLoggedIn")
+        if (sessionResult.IndexOf("already logged in", StringComparison.OrdinalIgnoreCase) >= 0)
             ShowLoginMessage("Sorry, you are already logged in from another browser or system.");
         else
             ShowLoginMessage("Unable to validate your session. Please try again later.");
