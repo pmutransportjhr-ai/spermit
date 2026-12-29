@@ -3,8 +3,6 @@
 <script runat="server">
     void Application_BeginRequest(object sender, EventArgs e)
     {
-         HttpContext.Current.Response.AddHeader("x-frame-options", "DENY");
-        //HttpContext.Current.Response.AddHeader("x-frame-options", "SAMEORIGIN");
         //HttpContext.Current.Response.AddHeader("Content-Type", " text/html; charset=utf-8");
         
     }
