@@ -14,90 +14,86 @@ public partial class JHT_RTA_CHANGE_PASSWORD : System.Web.UI.Page
 {
     protected void Page_Load(object sender, EventArgs e)
     {
-        string EmpId = Convert.ToString(Session["EMPLOYEE_ID"]);
-        string EmpName = Convert.ToString(Session["EMPLOYEE_NAME"]);
-        //string EmpType = Convert.ToString(Session["EMP_TYPE"]);
-        string UserRole = Convert.ToString(Session["USER_ROLE"]);
-        string UserType = Convert.ToString(Session["USER_TYPE"]);
+        string employeeId = Convert.ToString(Session["EMPLOYEE_ID"]);
+        string employeeName = Convert.ToString(Session["EMPLOYEE_NAME"]);
+        string userRole = Convert.ToString(Session["USER_ROLE"]);
+        string userType = Convert.ToString(Session["USER_TYPE"]);
 
-
-        if (EmpId == null || EmpId == string.Empty || EmpId == ""
-            || EmpName == null || EmpName == string.Empty || EmpName == ""
-            //  || EmpType == null || EmpType == string.Empty || EmpType == ""
-            || UserRole == null || UserRole == string.Empty || UserRole == "" || UserType != "RTA")
+        if (string.IsNullOrWhiteSpace(employeeId) ||
+            string.IsNullOrWhiteSpace(employeeName) ||
+            string.IsNullOrWhiteSpace(userRole) ||
+            userType != "RTA")
         {
-            Response.Redirect("Login.aspx");
+            Response.Redirect("Login.aspx", true);
             return;
         }
-        //this.Page.ClientScript.RegisterClientScriptInclude("SCRIPT1", ResolveUrl("~/js/sha512.js"));
+
         if (!Page.IsPostBack)
         {
-            Session["salt"] = ConfigurationManager.AppSettings["SecurityKey"] /*random.Next(59999, 199999).ToString()*/;
-            if (Convert.ToString(Session["EMPLOYEE_ID"]) != null || Convert.ToString(Session["EMPLOYEE_ID"]) != "")
-            {
-                LoadData();
-            }
-            else
-            {
-                Response.Redirect("Login.aspx");
-            }
+            Session["salt"] = ConfigurationManager.AppSettings["SecurityKey"];
+            if (string.IsNullOrEmpty(Convert.ToString(Session["salt"])))
+                Response.Redirect("Login.aspx", true);
         }
     }
-    public void LoadData()
-    {
-        string x = Convert.ToString(Session["EMPLOYEE_ID"]);
-        SqlParameter[] parameters = new SqlParameter[2];
-        parameters[0] = new SqlParameter("@EMPLOYEE_ID", Convert.ToString(Session["EMPLOYEE_ID"]));
-        parameters[1] = new SqlParameter("@MODE", "LISTBYID_CH_PSD");
-        DataSet ds = SQLHelper.ExecuteDataset(SQLHelper.GetConnString(), CommandType.StoredProcedure, "RTA_USER_MSTR_AED", parameters);
-        DataTable dt = new DataTable();
-        dt = ds.Tables[0];
-        if(dt.Rows.Count>0)
-        {
-            txtoldPasswordhide.Value=Convert.ToString(dt.Rows[0]["PASSWORD"]);
-            txtUserKey.Value = Convert.ToString(dt.Rows[0]["EMPLOYEE_ID"]);
-        }
-    }
+
     protected void btnSave_Click(object sender, EventArgs e)
     {
+        string salt = Convert.ToString(Session["salt"]);
+        string oldBrowserHash = hfpwdold.Value ?? string.Empty;
+        string newBrowserHash = hfpwd.Value ?? string.Empty;
+
         try
         {
-            string TpassOld = hashcodegenerate.GetSHA512(hfpwdold.Value.ToString() + Session["salt"].ToString());
-            if (TpassOld == txtoldPasswordhide.Value)
+            if (string.IsNullOrEmpty(salt) ||
+                !System.Text.RegularExpressions.Regex.IsMatch(oldBrowserHash, @"\A[0-9a-fA-F]{128}\z") ||
+                !System.Text.RegularExpressions.Regex.IsMatch(newBrowserHash, @"\A[0-9a-fA-F]{128}\z"))
             {
+                ShowPasswordMessage("Please enter valid password details.");
+                return;
+            }
 
-                string Tpass = hashcodegenerate.GetSHA512(hfpwd.Value.ToString() + Session["salt"].ToString());
-                SqlParameter[] parameters = new SqlParameter[3];
-                parameters[0] = new SqlParameter("@EMPLOYEE_ID", Convert.ToString(Session["EMPLOYEE_ID"]));
-                parameters[1] = new SqlParameter("@PASSWORD", Tpass);
-                parameters[2] = new SqlParameter("@MODE", "EDIT_PSD");
-                DataSet ds = SQLHelper.ExecuteDataset(SQLHelper.GetConnString(), CommandType.StoredProcedure, "RTA_USER_MSTR_AED", parameters);
-                DataTable dt = new DataTable();
-                dt = ds.Tables[0];
-                if (dt.Rows.Count > 0)
-                {
-                    if (Convert.ToString(dt.Rows[0]["MSG"]).Contains("Success"))
-                    {
-                        String message = Convert.ToString(dt.Rows[0]["MSG"]).Split('~')[1].Replace("\n", "").Replace("\r", "").Replace("'", "");
-                        ScriptManager.RegisterClientScriptBlock(Page, Page.GetType(), Guid.NewGuid().ToString(), "alert('" + message + "');window.location ='RTA-DASHBOARD.aspx'", true);
-                    }
-                    else
-                    {
-                        String message = Convert.ToString(dt.Rows[0]["MSG"]).Split('~')[1].Replace("\n", "").Replace("\r", "").Replace("'", "");
-                        ScriptManager.RegisterClientScriptBlock(Page, Page.GetType(), Guid.NewGuid().ToString(), "alert('" + message + "');window.location ='RTA-DASHBOARD.aspx'", true);
-                    }
-                }
-            }
+            // The stored password hash is never fetched into a hidden field.
+            // The database verifies the old hash and updates history atomically.
+            string oldPasswordHash = hashcodegenerate.GetSHA512(oldBrowserHash + salt);
+            string newPasswordHash = hashcodegenerate.GetSHA512(newBrowserHash + salt);
+
+            SqlParameter[] parameters = new SqlParameter[4];
+            parameters[0] = new SqlParameter("@EMPLOYEE_ID", SqlDbType.NVarChar, 50)
+                { Value = Convert.ToString(Session["EMPLOYEE_ID"]) };
+            parameters[1] = new SqlParameter("@OLD_PASSWORD", SqlDbType.NVarChar, 128)
+                { Value = oldPasswordHash };
+            parameters[2] = new SqlParameter("@PASSWORD", SqlDbType.NVarChar, 128)
+                { Value = newPasswordHash };
+            parameters[3] = new SqlParameter("@MODE", SqlDbType.VarChar, 20)
+                { Value = "EDIT_PSD" };
+
+            DataSet data = SQLHelper.ExecuteDataset(
+                SQLHelper.GetConnString(), CommandType.StoredProcedure,
+                "RTA_USER_MSTR_AED", parameters);
+
+            string resultMessage = data != null && data.Tables.Count > 0 &&
+                data.Tables[0].Rows.Count > 0
+                ? Convert.ToString(data.Tables[0].Rows[0]["MSG"]) : string.Empty;
+
+            if (resultMessage.IndexOf("Success", StringComparison.OrdinalIgnoreCase) >= 0)
+                ShowPasswordMessage("Password changed successfully.");
+            else if (resultMessage.IndexOf("OldPassword", StringComparison.OrdinalIgnoreCase) >= 0)
+                ShowPasswordMessage("Old password does not match.");
+            else if (resultMessage.IndexOf("Reuse", StringComparison.OrdinalIgnoreCase) >= 0)
+                ShowPasswordMessage("Please choose a password you have not used recently.");
             else
-            {
-                ScriptManager.RegisterClientScriptBlock(Page, Page.GetType(), Guid.NewGuid().ToString(), "alert('Password does not matched with Old password');window.location ='RTA-DASHBOARD.aspx'", true);
-            }
+                ShowPasswordMessage("Password was not changed. Please try again or contact the administrator.");
         }
-        catch(Exception ex)
+        catch (Exception)
         {
-            String message = ex.Message.ToString().Replace("\n", "").Replace("\r", "").Replace("'", "");
-            ScriptManager.RegisterClientScriptBlock(Page, Page.GetType(), Guid.NewGuid().ToString(), "alert('" + message + "');window.location ='RTA-DASHBOARD.aspx'", true);
+            ShowPasswordMessage("Unable to change the password right now. Please contact the administrator.");
         }
-        
+    }
+
+    private void ShowPasswordMessage(string message)
+    {
+        string safeMessage = HttpUtility.JavaScriptStringEncode(message);
+        ScriptManager.RegisterStartupScript(this, GetType(), Guid.NewGuid().ToString(),
+            "alert('" + safeMessage + "');window.location='" + "RTA-DASHBOARD.aspx" + "';", true);
     }
 }
