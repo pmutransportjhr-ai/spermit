@@ -7,6 +7,7 @@ using System.Web.UI;
 using System.Configuration;
 using System.Text.RegularExpressions;
 using System.Security.Cryptography;
+using System.Collections;
 
 
 public partial class Login : System.Web.UI.Page
@@ -145,8 +146,7 @@ public partial class Login : System.Web.UI.Page
 
         if (sessionResult == "Success")
         {
-            Response.Redirect(userType == "STA" ? "STA-DASHBOARD.aspx" : "RTA-DASHBOARD.aspx", false);
-            Context.ApplicationInstance.CompleteRequest();
+            RotateSessionAndRedirect(userType);
             return;
         }
 
@@ -158,6 +158,40 @@ public partial class Login : System.Web.UI.Page
             ShowLoginMessage("Sorry, you are already logged in from another browser or system.");
         else
             ShowLoginMessage("Unable to validate your session. Please try again later.");
+    }
+
+    private void RotateSessionAndRedirect(string userType)
+    {
+        // Transfer authenticated session values to a freshly generated session ID.
+        // Global.Session_Start consumes this one-time server-side handoff.
+        Hashtable sessionValues = new Hashtable();
+        for (int i = 0; i < Session.Count; i++)
+        {
+            string key = Session.Keys[i];
+            sessionValues[key] = Session[key];
+        }
+
+        System.Web.SessionState.SessionIDManager manager =
+            new System.Web.SessionState.SessionIDManager();
+        string newSessionId = manager.CreateSessionID(Context);
+        string cacheKey = "Spermit.AuthSession." + newSessionId;
+
+        System.Web.HttpRuntime.Cache.Insert(
+            cacheKey, sessionValues, null,
+            DateTime.UtcNow.AddMinutes(2),
+            System.Web.Caching.Cache.NoSlidingExpiration);
+
+        Session.Clear();
+        Session.Abandon();
+
+        bool redirected;
+        bool cookieAdded;
+        manager.SaveSessionID(Context, newSessionId, out redirected, out cookieAdded);
+
+        Response.Redirect(
+            userType == "STA" ? "STA-DASHBOARD.aspx" : "RTA-DASHBOARD.aspx",
+            false);
+        Context.ApplicationInstance.CompleteRequest();
     }
 
     protected void btnFP_Click(object sender, EventArgs e)
