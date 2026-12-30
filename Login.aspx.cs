@@ -196,7 +196,8 @@ public partial class Login : System.Web.UI.Page
 
     protected void btnFP_Click(object sender, EventArgs e)
     {
-        Response.Redirect("ForgotPassword.aspx");
+        Response.Redirect("UserForgotPassword.aspx", false);
+        Context.ApplicationInstance.CompleteRequest();
     }
 
     protected void btnBack_Click(object sender, EventArgs e)
